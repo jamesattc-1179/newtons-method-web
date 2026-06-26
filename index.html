@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>牛頓法迭代與切線逼近動態視覺化 - Newton's Method Solver</title>
+    <!-- Google Fonts: Inter & JetBrains Mono for numbers -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Header -->
+        <header class="app-header">
+            <div class="logo-area">
+                <svg class="logo-icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M4 20L10 4L14 16L20 8" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+                    <circle cx="20" cy="8" r="2" fill="currentColor"/>
+                    <circle cx="10" cy="4" r="2" fill="currentColor"/>
+                </svg>
+                <div class="logo-text">
+                    <h1>Newton's Method</h1>
+                    <p>牛頓法求根與切線逼近動態視覺化</p>
+                </div>
+            </div>
+            <div class="header-actions">
+                <button id="btn-theme-toggle" class="btn-icon" title="切換深淺模式">
+                    <svg class="sun-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+                </button>
+            </div>
+        </header>
+
+        <!-- Main Dashboard Content -->
+        <main class="dashboard-grid">
+            
+            <!-- Left Side: Controls -->
+            <section class="card control-card">
+                <div class="card-header">
+                    <h2>參數設定</h2>
+                </div>
+                <div class="card-body">
+                    <form id="solver-form" onsubmit="return false;">
+                        <!-- Function Input -->
+                        <div class="form-group">
+                            <label for="input-formula">
+                                函數輸入 f(x)
+                                <span class="tooltip-trigger" title="僅限輸入英文、數字與數學運算子。範例：x**2-2, x*x-2x (將會自動修正)">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="info-icon"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+                                </span>
+                            </label>
+                            <div class="input-wrapper">
+                                <input type="text" id="input-formula" value="x**2 - 2" autocomplete="off" placeholder="例如：x**2 - 2" required>
+                                <div class="math-preview" id="math-preview">f(x) = x² - 2</div>
+                            </div>
+                            <div class="input-hint">支援 ^ 或 ** (次方)，自動轉換如 2x 為 2*x</div>
+                        </div>
+
+                        <!-- Parameter Grid -->
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="input-x0">起始值 x₀</label>
+                                <input type="number" id="input-x0" value="1.5" step="any" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="input-iterations">迭代次數 n</label>
+                                <input type="number" id="input-iterations" value="10" min="1" max="100" required>
+                            </div>
+                        </div>
+
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="input-tolerance">容許誤差 ε</label>
+                                <input type="text" id="input-tolerance" value="1e-6" placeholder="例如：1e-6">
+                            </div>
+                        </div>
+
+                        <button type="submit" id="btn-calculate" class="btn-primary">
+                            <span>開始計算</span>
+                            <svg class="btn-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+                        </button>
+                    </form>
+
+                    <!-- Quick Syntax Guide -->
+                    <div class="syntax-guide">
+                        <h3>輸入格式範例</h3>
+                        <div class="syntax-grid">
+                            <div class="syntax-item"><code>x**2 - 2</code></div>
+                            <div class="syntax-item"><code>x^3 - x - 1</code></div>
+                            <div class="syntax-item"><code>sin(x) - 0.5</code></div>
+                            <div class="syntax-item"><code>exp(x) - 3*x</code></div>
+                        </div>
+                    </div>
+
+                    <!-- Status Display -->
+                    <div id="status-banner" class="status-banner info">
+                        <div class="status-icon-wrapper">
+                            <svg class="status-icon success-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+                            <svg class="status-icon error-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>
+                            <svg class="status-icon info-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+                        </div>
+                        <div class="status-message">
+                            <h4 id="status-title">等待輸入</h4>
+                            <p id="status-desc">請輸入函數與初始值，然後點擊開始計算。</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Right Side: Visualization -->
+            <section class="card graph-card">
+                <div class="card-header graph-header">
+                    <h2>函數曲線與切線逼近過程</h2>
+                    <div class="graph-legend">
+                        <span class="legend-item"><span class="legend-dot func-dot"></span>f(x) 曲線</span>
+                        <span class="legend-item"><span class="legend-dot tangent-dot"></span>切線</span>
+                        <span class="legend-item"><span class="legend-dot root-dot"></span>近似根</span>
+                    </div>
+                </div>
+                <div class="card-body graph-body">
+                    <!-- Graph Canvas Area -->
+                    <div class="canvas-container">
+                        <canvas id="graph-canvas"></canvas>
+                        <!-- Canvas Controls Overlaid -->
+                        <div class="canvas-controls">
+                            <button id="btn-zoom-in" title="放大"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></button>
+                            <button id="btn-zoom-out" title="縮小"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="5" y1="12" x2="19" y2="12"/></svg></button>
+                            <button id="btn-reset-view" title="重設視角"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><polyline points="3 3 3 8 8 8"/></svg></button>
+                        </div>
+                        <!-- Step Player overlay -->
+                        <div class="animation-player">
+                            <button id="btn-anim-prev" class="btn-player" title="上一步"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="15 18 9 12 15 6"/></svg></button>
+                            <span id="anim-step-label">所有步驟</span>
+                            <button id="btn-anim-next" class="btn-player" title="下一步"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg></button>
+                            <button id="btn-anim-play" class="btn-player" title="自動播放">
+                                <svg class="play-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+                                <svg class="pause-svg hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <!-- Bottom: Iteration Table -->
+        <section class="card table-card">
+            <div class="card-header table-header">
+                <h2>迭代表格</h2>
+                <div class="table-actions">
+                    <span class="table-tip">提示：點擊表格列可在上方圖表標記該步驟</span>
+                </div>
+            </div>
+            <div class="card-body table-body">
+                <div class="table-responsive">
+                    <table id="iteration-table">
+                        <thead>
+                            <tr>
+                                <th style="width: 80px;">次數 i</th>
+                                <th>近似值 x_i</th>
+                                <th>實際函數值 f(x_i)</th>
+                                <th>導函數值 f'(x_i)</th>
+                                <th>下一步值 x_{i+1}</th>
+                                <th>差值 |x_{i+1} - x_i|</th>
+                            </tr>
+                        </thead>
+                        <tbody id="table-body">
+                            <tr>
+                                <td colspan="6" class="table-empty">無計算資料，請先點擊「開始計算」</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- Theory Section -->
+        <footer class="theory-section">
+            <h2>關於牛頓法 (Newton's Method)</h2>
+            <div class="theory-grid">
+                <div class="theory-card">
+                    <h3>數學原理</h3>
+                    <p>
+                        牛頓法（又稱牛頓-拉弗森方法）是一種在實數體和複數體上近似求解方程式根的方法。
+                        給定初始點 x₀，藉由在該點切線與 x 軸的交點作為下一次的迭代點 x_{n+1}，公式為：
+                    </p>
+                    <div class="equation-box">
+                        x_{n+1} = x_n - f(x_n) / f'(x_n)
+                    </div>
+                </div>
+                <div class="theory-card">
+                    <h3>收斂與發散條件</h3>
+                    <p>
+                        <strong>收斂條件</strong>：當 f(x) 二階連續可微，且 f'(x) ≠ 0，當初始值 x₀ 夠接近實際根時，牛頓法呈現平方收斂速度。
+                    </p>
+                    <p>
+                        <strong>發散原因</strong>：
+                        1. <strong>平坦斜率 (Flat Slope)</strong>：若 f'(x_n) ≈ 0，切線近乎平行 x 軸，無法求得與 x 軸的交點。
+                        2. <strong>週期性振盪 (Oscillation)</strong>：迭代點在兩個或多個數值之間來回反彈（如 x_{n+2} = x_n）。
+                        3. <strong>數值溢位 (Overflow)</strong>：導數極小或函數本身使數值往正負無限大擴散。
+                    </p>
+                </div>
+            </div>
+        </footer>
+    </div>
+    
+    <!-- Scripts -->
+    <script src="app.js"></script>
+</body>
+</html>
